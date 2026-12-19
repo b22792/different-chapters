@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#f5f0ff">
+<title>Different Chapters, Same Special Bond</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100svh;display:grid;place-items:center;padding:24px 16px;overflow-x:hidden;
+font-family:Georgia,"Times New Roman",serif;color:#4c1d95;
+background:radial-gradient(640px 320px at 50% -60px,rgba(249,168,212,.55),transparent 70%),
+radial-gradient(520px 320px at 0% 110%,rgba(196,181,253,.6),transparent 70%),
+linear-gradient(165deg,#f5f0ff,#fdf2f8 55%,#fff7ed)}
+main{width:min(440px,100%);text-align:center}
+.heart{font-size:56px;animation:beat 1.4s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}30%{transform:scale(1.14)}}
+.kicker{letter-spacing:.22em;text-transform:uppercase;font-size:11px;font-weight:700;color:#7c3aed;margin:10px 0 8px}
+h1{font-size:clamp(34px,10vw,50px);line-height:1.08;font-style:italic}
+h1 span{background:linear-gradient(100deg,#7c3aed,#db2777);-webkit-background-clip:text;background-clip:text;color:transparent}
+#sub{margin:14px auto 24px;font-size:16px;line-height:1.55;max-width:350px;color:#6d5a7e}
+#card{background:rgba(255,255,255,.78);backdrop-filter:blur(12px);border:1px solid #fff;border-radius:26px;
+padding:26px 24px 20px;box-shadow:0 24px 50px rgba(76,29,149,.18);text-align:left}
+#card.shake{animation:shake .45s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}55%{transform:translateX(6px)}80%{transform:translateX(-3px)}}
+label{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;margin:0 2px 7px;color:#7c3aed}
+input{width:100%;padding:14px 15px;margin-bottom:16px;border:2px solid #ddd6fe;border-radius:14px;background:#fff;
+color:#3b2a4a;font-size:17px;outline:none;font-family:inherit}
+input:focus{border-color:#c4b5fd;box-shadow:0 0 0 4px rgba(196,181,253,.4)}
+#btn{width:100%;min-height:54px;border:0;border-radius:999px;color:#fff;font-size:17px;font-weight:700;cursor:pointer;
+font-family:inherit;background:linear-gradient(120deg,#8b5cf6,#ec4899);box-shadow:0 14px 28px rgba(219,39,119,.3)}
+#btn:disabled{opacity:.55;cursor:wait}
+#msg{min-height:24px;margin-top:13px;color:#be123c;font-weight:700;text-align:center}
+.bar{height:8px;border-radius:99px;background:rgba(124,58,237,.14);overflow:hidden;margin-top:6px}
+#barFill{height:100%;width:0;background:linear-gradient(90deg,#a78bfa,#ec4899);transition:width .5s ease}
+#progressLine{min-height:22px;margin-top:9px;color:#7c3aed;font-weight:700;text-align:center}
+.foot{margin-top:20px;color:#db2777;font-style:italic}
+@media (prefers-reduced-motion:reduce){.heart{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<div class="heart" aria-hidden="true">💜</div>
+<p class="kicker">Sirf tumhare liye · koi jaldi nahi</p>
+<h1>Different Chapters,<br><span>Same Special Bond</span></h1>
+<p id="sub">Ye chhoti si duniya sirf ek khaas chabi se khulti hai.<br>Apna naam aur woh chabi yahan rakho.</p>
+<div id="card">
+<form id="form" style="display:none" autocomplete="off">
+<label for="user">Naam</label>
+<input id="user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="tumhara naam">
+<label for="pass">Chabi</label>
+<input id="pass" type="password" autocomplete="current-password" placeholder="••••••••">
+<button id="btn" type="submit">Darwaza kholo 💜</button>
+</form>
+<p id="msg" role="alert"></p>
+<div class="bar" aria-hidden="true"><div id="barFill"></div></div>
+<p id="progressLine"></p>
+</div>
+<p class="foot">Ek chhoti si duniya intezaar kar rahi hai…</p>
+</main>
+<script src="unlock.js"></script>
+</body>
+</html>

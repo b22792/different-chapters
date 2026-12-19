@@ -1,0 +1,8 @@
+{
+  "v": 1,
+  "mode": "link",
+  "kdf": "PBKDF2-HMAC-SHA256",
+  "iter": 600000,
+  "salt": "1dHMeO5Tj7oMgS6URNYalg==",
+  "indexIv": "0JJ8ra5LI8xugVUk"
+}
