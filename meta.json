@@ -1,8 +1,9 @@
 {
   "v": 1,
+  "build": "d4dbe559520ef0b7",
   "mode": "link",
   "kdf": "PBKDF2-HMAC-SHA256",
   "iter": 600000,
-  "salt": "r9QBDgoqBLJmr7gZNk5ZhQ==",
-  "indexIv": "6cl8jNTb5tbwMzjg"
+  "salt": "8iLs50dI4+RgqHKH5iEuxw==",
+  "indexIv": "Uz58kdoSG51DBZ2W"
 }

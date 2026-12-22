@@ -33,18 +33,38 @@ async function deriveKey(material, salt, iterations) {
 async function fetchMeta() {
   return (await fetch("meta.json", { cache: "no-store" })).json();
 }
+function clearSession() {
+  sessionStorage.removeItem("chapters-key");
+  sessionStorage.removeItem("chapters-index");
+  sessionStorage.removeItem("chapters-inside");
+  sessionStorage.removeItem("chapters-build");
+}
+
 async function tryOpen(keyBits, meta) {
-  const indexCipher = await (await fetch("payload/index.bin")).arrayBuffer();
+  // no-store: a previous build's cached index.bin would fail (or
+  // worse, pair with the wrong chunks) after a re-publish.
+  const res = await fetch("payload/index.bin", { cache: "no-store" });
+  if (!res.ok) throw new Error("index " + res.status);
+  const indexCipher = await res.arrayBuffer();
   const key = await crypto.subtle.importKey("raw", keyBits, "AES-GCM", false, ["decrypt"]);
   const plain = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: unb64(meta.indexIv) }, key, indexCipher);
-  return JSON.parse(new TextDecoder().decode(plain));
+  const index = JSON.parse(new TextDecoder().decode(plain));
+  // Meta and index must come from the same build; a mismatched pair
+  // means one of them is stale, so treat it as a failed open and let
+  // the caller clear the session / ask for the full link again.
+  if (meta.build && index.build && meta.build !== index.build) {
+    throw new Error("stale index");
+  }
+  return index;
 }
 
 async function handToWorker(keyB64, index) {
   for (let attempt = 0; attempt < 6; attempt++) {
     const reg = await navigator.serviceWorker.getRegistration();
-    const target = navigator.serviceWorker.controller || reg?.active || reg?.waiting || reg?.installing;
+    // Prefer the active worker: after an update the controller can
+    // still be the previous build's worker for a moment.
+    const target = reg?.active || navigator.serviceWorker.controller || reg?.waiting || reg?.installing;
     if (target) {
       const ok = await new Promise((resolve) => {
         const channel = new MessageChannel();
@@ -61,10 +81,26 @@ async function handToWorker(keyB64, index) {
 }
 
 async function enter(keyBits, index) {
+  // Loop guard: if the decrypted page keeps bouncing back to this
+  // shell (e.g. ciphertext still failing after the worker's retry),
+  // stop auto-entering and ask for the full link instead of looping.
+  const now = Date.now();
+  const stamp = Number(sessionStorage.getItem("chapters-enter-stamp") || 0);
+  const count = now - stamp < 20000
+    ? Number(sessionStorage.getItem("chapters-enter-count") || 0) + 1 : 1;
+  sessionStorage.setItem("chapters-enter-stamp", String(now));
+  sessionStorage.setItem("chapters-enter-count", String(count));
+  if (count > 4) {
+    clearSession();
+    sessionStorage.removeItem("chapters-enter-count");
+    fail("darwaza atak raha hai… poora khaas link dobara kholo");
+    return;
+  }
   const keyB64 = b64(keyBits);
   sessionStorage.setItem("chapters-key", keyB64);
   sessionStorage.setItem("chapters-index", JSON.stringify(index));
   sessionStorage.setItem("chapters-inside", "1");
+  if (index.build) sessionStorage.setItem("chapters-build", index.build);
   progress(100, "gate khul gaya ✦");
   const ok = await handToWorker(keyB64, index);
   if (!ok) {
@@ -89,7 +125,17 @@ async function boot() {
     fail("ye browser taala nahi khol payega — naya browser try karo");
     return;
   }
-  await navigator.serviceWorker.register("sw.js");
+  const reg = await navigator.serviceWorker.register("sw.js");
+  // Pick up a freshly published worker right away instead of letting
+  // a previous build's worker keep serving stale ciphertext.
+  try { await reg.update(); } catch { /* offline etc: carry on */ }
+  if (reg.waiting || reg.installing) {
+    await Promise.race([
+      new Promise((r) =>
+        navigator.serviceWorker.addEventListener("controllerchange", r, { once: true })),
+      new Promise((r) => setTimeout(r, 3000)),
+    ]);
+  }
   await navigator.serviceWorker.ready;
   if (!navigator.serviceWorker.controller) {
     if (!sessionStorage.getItem("chapters-sw-boot")) {
@@ -105,9 +151,14 @@ async function boot() {
   try { meta = await fetchMeta(); }
   catch { fail("ye duniya abhi taiyaar nahi hai… thodi der baad aao"); return; }
 
-  // Resume an unlocked tab session.
+  // Resume an unlocked tab session — unless it belongs to a previous
+  // build (re-publish rotates salt/key/index), in which case drop it
+  // quietly and fall through to the secret-link handling below.
   const savedKey = sessionStorage.getItem("chapters-key");
-  if (savedKey) {
+  const savedBuild = sessionStorage.getItem("chapters-build");
+  if (savedKey && meta.build && savedBuild && savedBuild !== meta.build) {
+    clearSession();
+  } else if (savedKey) {
     progress(40, "ticket check ho raha hai…");
     try {
       const bits = unb64(savedKey).buffer;
@@ -115,9 +166,7 @@ async function boot() {
       await enter(bits, index);
       return;
     } catch {
-      sessionStorage.removeItem("chapters-key");
-      sessionStorage.removeItem("chapters-index");
-      sessionStorage.removeItem("chapters-inside");
+      clearSession();
       progress(0, "");
     }
   }
